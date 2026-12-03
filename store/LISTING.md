@@ -61,3 +61,15 @@ Opcional: imagen promocional pequeña 440×280.
 
 ## Notas de revisión (campo opcional para el revisor)
 La extensión no realiza peticiones de red. Para probarla: abrir cualquier web, pulsar el icono → "Activar Zap Mode" y hacer clic en un elemento (se oculta; "Deshacer" lo restaura). "Activar Key Bind Mode" → clic en un botón → pulsar una tecla.
+
+---
+
+# Firefox (addons.mozilla.org)
+
+- Paquete: `dist/zap-and-key-firefox-<versión>.zip` (se genera con `node build.js`).
+- Panel: https://addons.mozilla.org/developers/ → "Enviar un nuevo complemento" → "En este sitio" (listado público).
+- Mismo texto de descripción y capturas que en Chrome. Categoría sugerida: "Otros" o "Herramientas de búsqueda"/"Ayuda para la lectura" según lo que ofrezca AMO en ese momento.
+- Política de privacidad: la misma URL de PRIVACY.md.
+- Código fuente: no hace falta enviarlo aparte (no está minificado ni compilado).
+- Notas para el revisor: "Sin red ni código remoto. Datos solo en storage.local. `data_collection_permissions.required = none` porque nada sale del navegador."
+- ID: `zap-and-key@pleniluni0.github.io` (no cambiarlo después de publicar).

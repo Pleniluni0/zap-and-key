@@ -45,7 +45,8 @@ Ideal for comics and manga! Auto-scrolls the page at configurable speed, then au
 | 🔢 Countdown badge | Circular badge shows seconds remaining before page change |
 | 🔄 Auto-resume | Automatically restarts scrolling on the next page |
 | ⌨️ Custom shortcut | Configurable keyboard shortcut to toggle auto-scroll (per domain) |
-| 💾 Per-domain config | Speed, wait time, next-key, and shortcut saved per domain |
+| 🖥️ Fullscreen | Optional per-domain checkbox in the Auto tab: puts the browser in fullscreen when checked and on every page of that domain; `Esc` exits. Works without starting Auto |
+| 💾 Per-domain config | Speed, wait time, next-key, shortcut and fullscreen saved per domain |
 
 ### 📖 Reading History — Track your progress
 Automatically detects series and chapter from the page URL or title, so you always know where you left off.
@@ -201,7 +202,7 @@ The popup has **4 tabs** for better organization:
 | `Alt+X` | Toggle Zap Mode (remappable) |
 | *Custom (per domain)* | Toggle Auto-Scroll (configure in popup) |
 | *Your custom keys* | Trigger assigned buttons (per domain) |
-| `Escape` | Cancel any active mode |
+| `Escape` | Cancel any active mode / exit fullscreen |
 
 ---
 
@@ -276,7 +277,21 @@ Page load → detectSeriesChapter() → parse URL/title patterns
 | Edge 88+ | ✅ Full support |
 | Brave | ✅ Full support |
 | Opera | ✅ Full support |
-| Firefox | ⚠️ MV3 only (MV2 not implemented) |
+| Firefox 115+ | ✅ Supported (separate package, see below) |
+
+---
+
+### 🏗️ Building the packages
+
+`manifest.json` is the Chrome manifest (also used for *Load unpacked*). `manifest.firefox.json` is an overlay merged on top of it for Firefox (event-page background + `browser_specific_settings`).
+
+```
+node build.js
+→ dist/zap-and-key-chrome-<version>.zip   (Chrome Web Store / Edge Add-ons)
+→ dist/zap-and-key-firefox-<version>.zip  (addons.mozilla.org)
+```
+
+To test in Firefox: `about:debugging#/runtime/this-firefox` → *Load Temporary Add-on* → pick `manifest.json` of the unzipped Firefox package.
 
 ---
 

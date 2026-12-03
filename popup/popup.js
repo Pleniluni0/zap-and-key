@@ -214,7 +214,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Pause toggle
             const pauseBtn = document.createElement('button');
             pauseBtn.className = 'pause-btn';
-            pauseBtn.innerHTML = isPaused ? '▶️' : '⏸️';
+            pauseBtn.textContent = isPaused ? '▶️' : '⏸️';
             pauseBtn.title = isPaused ? 'Reanudar reglas' : 'Pausar reglas';
             pauseBtn.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -243,9 +243,12 @@ document.addEventListener('DOMContentLoaded', () => {
             rules.forEach((rule, index) => {
                 const li = document.createElement('li');
                 li.innerHTML = `
-                    <span class="rule-text" title="${escapeHtml(rule)}">${escapeHtml(truncateText(rule, 40))}</span>
+                    <span class="rule-text"></span>
                     <button class="delete-btn" title="Eliminar regla">✕</button>
                 `;
+                const ruleSpan = li.querySelector('.rule-text');
+                ruleSpan.title = rule;
+                ruleSpan.textContent = truncateText(rule, 40);
                 li.querySelector('.delete-btn').addEventListener('click', () => {
                     deleteZapRule(index, hostname);
                 });
@@ -452,6 +455,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const autoPlay = document.getElementById('autoPlay');
     const autoStop = document.getElementById('autoStop');
     const autoShortcutBtn = document.getElementById('autoShortcutBtn');
+    const autoFullscreen = document.getElementById('autoFullscreen');
 
     let autoActive = false;
     let capturingShortcut = false;
@@ -572,6 +576,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (domainConfig) {
                 if (domainConfig.speed) autoSpeed.value = domainConfig.speed;
+                autoFullscreen.checked = !!domainConfig.fullscreen;
                 if (domainConfig.waitMs) autoWait.value = domainConfig.waitMs / 1000;
                 // Key selection will be populated after keybinds load
                 setTimeout(() => {
@@ -602,6 +607,29 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // Pantalla completa: opción por dominio, independiente de que el Auto esté iniciado
+    autoFullscreen.addEventListener('change', () => {
+        const value = autoFullscreen.checked;
+        if (!currentHostname) {
+            autoFullscreen.checked = false;
+            return;
+        }
+        chrome.storage.local.get(['zap_auto_config'], (result) => {
+            const config = result.zap_auto_config || {};
+            const domainConfig = config[currentHostname] || {};
+            domainConfig.fullscreen = value;
+            config[currentHostname] = domainConfig;
+            chrome.storage.local.set({ zap_auto_config: config }, () => {
+                chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+                    if (tabs.length === 0) return;
+                    chrome.tabs.sendMessage(tabs[0].id, { action: "setFullscreen", value })
+                        .catch(() => {})
+                        .finally(() => { if (value) window.close(); });
+                });
+            });
+        });
+    });
 
     function updateAutoButtons() {
         if (autoActive) {

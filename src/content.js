@@ -141,6 +141,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             loadAutoConfig();
             sendResponse({ success: true });
             break;
+
+        // ── Pantalla completa (independiente del auto-scroll) ──
+        case "setFullscreen":
+            _fsEnabled = !!request.value;
+            fsSend(_fsEnabled ? 'fsEnter' : 'fsExit', { force: true });
+            sendResponse({ success: true });
+            break;
     }
     return true;
 });
@@ -348,7 +355,7 @@ function showKeybindPrompt(selector, label, element) {
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
-            " title="${escapeAttr(selector)}">${escapeHtml(label)}</div>
+            " id="zap-keybind-label"></div>
             <div id="zap-keybind-key-hint" style="
                 font-size: 14px;
                 color: #3498db;
@@ -367,6 +374,10 @@ function showKeybindPrompt(selector, label, element) {
             ">Cancelar</button>
         </div>
     `;
+
+    const labelEl = overlay.querySelector('#zap-keybind-label');
+    labelEl.textContent = label;
+    labelEl.title = selector;
 
     Object.assign(overlay.style, {
         position: 'fixed',
@@ -546,7 +557,13 @@ function showKeybindToast(keyDisplay, label) {
 
     const toast = document.createElement('div');
     toast.id = 'zap-keybind-toast';
-    toast.innerHTML = `<span>⌨️ <strong>${keyDisplay}</strong> asignado a «${escapeHtml(label)}»</span>`;
+    {
+        const span = document.createElement('span');
+        const strong = document.createElement('strong');
+        strong.textContent = keyDisplay;
+        span.append('⌨️ ', strong, ` asignado a «${label}»`);
+        toast.appendChild(span);
+    }
 
     Object.assign(toast.style, {
         position: 'fixed',
@@ -585,7 +602,13 @@ function showKeybindActivationToast(keyDisplay, label) {
 
     const toast = document.createElement('div');
     toast.id = id;
-    toast.innerHTML = `<span>⚡ <strong>${keyDisplay}</strong> → ${escapeHtml(label)}</span>`;
+    {
+        const span = document.createElement('span');
+        const strong = document.createElement('strong');
+        strong.textContent = keyDisplay;
+        span.append('⚡ ', strong, ` → ${label}`);
+        toast.appendChild(span);
+    }
 
     Object.assign(toast.style, {
         position: 'fixed',
@@ -1267,7 +1290,7 @@ function updateAutoBadgeCountdown(seconds) {
         return updateAutoBadgeCountdown(seconds);
     }
 
-    badge.innerHTML = seconds;
+    badge.textContent = seconds;
     badge.title = `Cambiando en ${seconds}s — Click para cancelar`;
     badge.style.fontSize = '18px';
     badge.style.fontWeight = 'bold';
@@ -1659,9 +1682,42 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
         _keybindsCache[window.location.hostname] = allBinds[window.location.hostname] || [];
         setupKeybindListener();
     }
+
+    // Auto config (mantiene al día la opción de pantalla completa en todas las pestañas del dominio)
+    if (changes['zap_auto_config']) {
+        _autoConfig = changes['zap_auto_config'].newValue || {};
+        _fsEnabled = !!(_autoConfig[window.location.hostname] || {}).fullscreen;
+    }
 });
+
+// ============ PANTALLA COMPLETA ============
+// Opción por dominio (zap_auto_config[host].fullscreen), independiente de que el Auto esté iniciado.
+// El cambio real de ventana lo hace background.js. Esc → sale y no vuelve a entrar en esta pestaña.
+let _fsEnabled = false;
+
+function fsSend(action, extra) {
+    try {
+        const p = chrome.runtime.sendMessage({ action, ...(extra || {}) });
+        if (p && p.catch) p.catch(() => {});
+    } catch (_) { /* extensión recargada: se ignora */ }
+}
+
+document.addEventListener('keydown', (e) => {
+    if (!_fsEnabled || e.key !== 'Escape') return;
+    if (_capturingKeybind || isZapMode || isKeybindMode) return; // Esc ya tiene otro uso ahora mismo
+    fsSend('fsEscape');
+}, true);
+
+function initFullscreen() {
+    chrome.storage.local.get(['zap_auto_config'], (result) => {
+        const cfg = (result.zap_auto_config || {})[window.location.hostname];
+        _fsEnabled = !!(cfg && cfg.fullscreen);
+        if (_fsEnabled) fsSend('fsEnter', { force: false });
+    });
+}
 
 // ============ INIT ============
 loadRules();
 loadKeybinds();
 loadAutoConfig();
+initFullscreen();

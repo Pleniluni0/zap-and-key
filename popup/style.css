@@ -429,6 +429,21 @@ details li:last-child {
   color: #333;
 }
 
+.auto-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  font-size: 0.75rem;
+  color: #666;
+  cursor: pointer;
+}
+
+.auto-check input {
+  margin: 0;
+  cursor: pointer;
+}
+
 .auto-input {
   width: 50px;
   padding: 4px 6px;
